@@ -1,0 +1,54 @@
+
+name: Build SAVELY CITY APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '**.zip'
+      - '.github/workflows/**'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download project
+        uses: actions/checkout@v4
+
+      - name: Find and extract ZIP
+        run: |
+          mkdir -p project
+          ZIP=$(find . -name "SAVELY_CITY_ANDROID_PROJECT.zip" | head -n 1)
+          if [ -z "$ZIP" ]; then
+            echo "Project ZIP not found"
+            exit 1
+          fi
+          unzip -q "$ZIP" -d project
+
+      - name: Find Android project
+        run: |
+          GRADLEW=$(find project -name gradlew | head -n 1)
+          if [ -z "$GRADLEW" ]; then
+            echo "Android Gradle project not found in ZIP"
+            exit 1
+          fi
+          echo "GRADLEW=$GRADLEW" >> $GITHUB_ENV
+          chmod +x "$GRADLEW"
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build APK
+        run: |
+          cd "$(dirname "$GRADLEW")"
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SAVELY-CITY-APK
+          path: project/**/build/outputs/apk/debug/*.apk
