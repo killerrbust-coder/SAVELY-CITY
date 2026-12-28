@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>SAVELY CITY</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#8fc4df;font-family:Arial,sans-serif}
+#hud{position:fixed;top:12px;left:12px;color:#fff;background:#101820d9;padding:12px 15px;border-radius:12px;z-index:2;line-height:1.5}
+#help{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:#101820d9;color:white;padding:9px 13px;border-radius:10px;z-index:2;white-space:nowrap;font-size:13px}
+#touch{position:fixed;bottom:65px;left:12px;z-index:3;display:flex;gap:8px}
+#touch button{width:54px;height:54px;border:0;border-radius:14px;background:#172b3ddd;color:white;font-size:22px}
+#right{position:fixed;bottom:65px;right:12px;z-index:3}
+#right button{width:64px;height:54px;border:0;border-radius:14px;background:#172b3ddd;color:white;font-weight:bold}
+@media(min-width:800px){#touch,#right{display:none}}
+</style>
+</head>
+<body>
+<div id="hud"><b>SAVELY CITY</b><br><span id="status">Персонаж: Савелий Босс</span><br><small>Исследуй город и собирай жетоны</small></div>
+<div id="help">WASD / стрелки — движение · Пробел — прыжок · E — сменить героя</div>
+<div id="touch">
+<button data-k="w">▲</button><button data-k="a">◀</button><button data-k="s">▼</button><button data-k="d">▶</button>
+</div><div id="right"><button id="jump">ПРЫЖОК</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x91c8e4);scene.fog=new THREE.Fog(0x91c8e4,55,180);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,300);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x526044,2));const sun=new THREE.DirectionalLight(0xffffff,1.3);sun.position.set(-30,60,30);scene.add(sun);
+const mat=c=>new THREE.MeshStandardMaterial({color:c});
+function cube(x,y,z,w,h,d,c){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));o.position.set(x,y,z);scene.add(o);return o}
+cube(0,-.25,0,220,.4,220,0x4c9850);
+for(let i=-5;i<=5;i++){cube(i*16,.01,0,7,.08,210,0x343b42);cube(0,.02,i*16,210,.08,7,0x343b42)}
+for(let x=-4;x<=4;x++)for(let z=-4;z<=4;z++){if((x+z)%2===0){let h=7+Math.random()*17;cube(x*22,h/2,z*22,10,h,10,[0xb7a58d,0x9caab5,0xc9c0a5,0x879a91][Math.floor(Math.random()*4)]);}}
+function person(color){let g=new THREE.Group();let torso=new THREE.Mesh(new THREE.BoxGeometry(.8,1.2,.5),mat(color));torso.position.y=1.1;g.add(torso);let head=new THREE.Mesh(new THREE.SphereGeometry(.34,16,12),mat(0xe4b78d));head.position.y=1.95;g.add(head);scene.add(g);return g}
+const heroes=[person(0x2457c5),person(0xb72d2d),person(0x202020)];heroes[0].visible=true;heroes[1].visible=false;heroes[2].visible=false;let hero=0,player=heroes[0];
+const names=["Савелий Босс","Король Илья","Маленький Алихан"];
+const cars=[];for(let i=0;i<8;i++){let c=cube(-60+i*17,.65,12,2.5,1.2,4,[0xc83c36,0xe7e7e7,0x2456a5,0xe5bd37][i%4]);cars.push(c)}
+const walkers=[];for(let i=0;i<12;i++){let p=person(0xd0a14d);p.scale.setScalar(.65);p.position.set(Math.random()*100-50,0,Math.random()*100-50);walkers.push(p)}
+const tokens=[];for(let i=0;i<12;i++){let t=new THREE.Mesh(new THREE.TorusGeometry(.55,.14,8,18),mat(0xffd52a));t.rotation.x=Math.PI/2;t.position.set(Math.random()*100-50,.8,Math.random()*100-50);scene.add(t);tokens.push(t)}
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e'){heroes[hero].visible=false;hero=(hero+1)%3;player=heroes[hero];player.visible=true;document.getElementById('status').textContent='Персонаж: '+names[hero]}});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.querySelectorAll('[data-k]').forEach(b=>{let k=b.dataset.k;b.addEventListener('touchstart',e=>{e.preventDefault();keys[k]=true});b.addEventListener('touchend',()=>keys[k]=false);b.addEventListener('mousedown',()=>keys[k]=true);b.addEventListener('mouseup',()=>keys[k]=false)});
+function jump(){if(player.position.y<.03)player.userData.vy=.23}document.getElementById('jump').addEventListener('click',jump);addEventListener('keydown',e=>{if(e.code==='Space')jump()});
+let collected=0;
+function animate(){requestAnimationFrame(animate);let dx=0,dz=0;if(keys.w||keys.arrowup)dz-=1;if(keys.s||keys.arrowdown)dz+=1;if(keys.a||keys.arrowleft)dx-=1;if(keys.d||keys.arrowright)dx+=1;let l=Math.hypot(dx,dz)||1;player.position.x+=dx/l*.18;player.position.z+=dz/l*.18;
+player.userData.vy=(player.userData.vy||0)-.012;player.position.y+=player.userData.vy;if(player.position.y<0){player.position.y=0;player.userData.vy=0}
+cars.forEach((c,i)=>{c.position.x+=.035+(i%3)*.012;if(c.position.x>75)c.position.x=-75});
+walkers.forEach((p,i)=>{p.position.x+=Math.sin(Date.now()*.0003+i)*.008;p.position.z+=Math.cos(Date.now()*.00025+i)*.008});
+tokens.forEach(t=>{t.rotation.z+=.025;if(t.visible&&t.position.distanceTo(player.position)<1.5){t.visible=false;collected++;document.getElementById('status').textContent='Персонаж: '+names[hero]+' · Жетоны: '+collected}});
+camera.position.lerp(new THREE.Vector3(player.position.x+7,player.position.y+7,player.position.z+11),.08);camera.lookAt(player.position.x,player.position.y+1,player.position.z);renderer.render(scene,camera)}
+animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
